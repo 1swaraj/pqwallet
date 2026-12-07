@@ -1,0 +1,19 @@
+[project]
+name = "pqwallet"
+version = "0.1.0"
+description = "Passphrase-protected wallet for Practical Quantum Safe Bitcoin locks"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{name = "PQ Wallet contributors"}]
+dependencies = ["cryptography>=41"]
+
+[project.scripts]
+pqwallet = "pqwallet.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["pqwallet*"]

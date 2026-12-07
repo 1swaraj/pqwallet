@@ -1,0 +1,232 @@
+pqwallet regtest demo
+PQSB: /tmp/PQSB/pqai-btc-everything/implementation-app
+passphrase: set in the environment for this script, not printed
+
+$ pqwallet doctor
+pqwallet home: /tmp/pqwallet-demo-02naqjp6
+PQSB: /tmp/PQSB/pqai-btc-everything/implementation-app
+  commit: d021ad902931f606430276268941856df11f1415
+  solvers: search_shani_cpu, search_cpu
+  would sign with: search_shani_cpu (CPU with SHA extensions)
+  verifier: /tmp/PQSB/pqai-btc-everything/implementation-app/verifier/target/release/qsb_verify
+bitcoind: /tmp/bitcoin/bin/bitcoind
+regtest: stopped
+CPU: SHA-256 extensions are available
+[exit 0]
+$ pqwallet levels
+SegWit PQSB (P2WSH). Any node relays the spend. For real value, use 80 bits or more.
+level  pos  commit  pins  lengths of T     script   signer tries   RTX 5090        M3 GPU        4 x86 cores
+64     9    79      4     58, 8×59          1985     2^15.79        under a second  under a second  under a second
+72     9    79      4     57, 8×59          1985     2^23.79        under a second  under a second  under a second
+80     9    79      4     56, 8×59          1985     2^31.79        under a second  73 s          88 s
+87     8    88      6     55, 7×59          2176     2^37.79        59 s            77 min        94 min
+88     9    79      4     55, 8×59          1985     2^39.79        4 min           5.2 hours     6.3 hours
+95     8    88      6     55, 58, 6×59      2176     2^45.79        4.2 hours       14 days       17 days
+
+Legacy PQSB (bare script, four components). Both transactions are nonstandard.
+They are not relayed. A miner has to accept them directly.
+level  lengths of T     openings       scalars          signer tries   RTX 5090        M3 GPU        4 x86 cores
+92     57×4              206; 4, 4, 4   30, 37, 40, 43   2^19.80        under a second  under a second  under a second
+100    56, 57, 57, 57    206; 4, 4, 4   30, 37, 40, 43   2^26.11        under a second  1 s           2 s
+108    56, 56, 57, 57    206; 4, 4, 4   30, 37, 40, 43   2^27.25        under a second  7 s           11 s
+116    56, 56, 56, 57    206; 4, 4, 4   30, 37, 40, 43   2^28.05        under a second  14 s          24 s
+124    56×4              206; 4, 4, 4   30, 37, 40, 43   2^28.71        under a second  24 s          41 s
+132    55, 56, 56, 56    222; 4, 4, 4   48, 26, 26, 27   2^35.15        9 s             12 min        20 min
+140    56, 56, 55, 55    230; 3, 4, 5   28, 29, 30, 28   2^41.27        14 min          17 hours      28 hours
+
+Signer tries are the expected number of trials. A single search can finish sooner
+or, about one time in twenty, take around three times as long. GPU times are for one
+RTX 5090 and a MacBook M3 GPU. The 4-core times are an Intel Xeon with SHA extensions.
+Source: Espresso Systems, Practical Quantum Safe Bitcoin (PQSB README and BENCHMARKS.md).
+[exit 0]
+$ pqwallet regtest up
+regtest node up on 127.0.0.1:18766, height 101
+[exit 0]
+$ pqwallet create segwit-demo --kind segwit --level 64
+created segwit-demo
+kind: segwit (P2WSH, standard relay)
+level: 64
+network: regtest
+address: bcrt1qp0d39hu3ha94x78adpmzke4uqnvp0kpvmpnguqvf4zk52u7m474qv9d24g
+Fund this address once. This lock can be spent only once.
+vault: /tmp/pqwallet-demo-02naqjp6/locks/segwit-demo/vault.pqw
+Back this up before you fund: pqwallet backup segwit-demo -o segwit-demo.pqwb
+note: experimental unaudited software — lock only amounts you can afford to lose
+[exit 0]
+$ pqwallet address segwit-demo
+bcrt1qp0d39hu3ha94x78adpmzke4uqnvp0kpvmpnguqvf4zk52u7m474qv9d24g
+[exit 0]
+$ pqwallet fund segwit-demo --amount 100000
+funded segwit-demo
+txid: 282cc44637d3f2e8799e417596daf12eba6e67272c01c3573acb16a91e3d9947
+vout: 1
+amount_sats: 100000
+[exit 0]
+$ pqwallet status segwit-demo
+name: segwit-demo
+kind: segwit
+level: 64
+network: regtest
+status: funded
+address: bcrt1qp0d39hu3ha94x78adpmzke4uqnvp0kpvmpnguqvf4zk52u7m474qv9d24g
+confirm the address with `pqwallet address` (it checks the encrypted lock)
+funding: 282cc44637d3f2e8799e417596daf12eba6e67272c01c3573acb16a91e3d9947:1  100000 sats
+balance: 100000 sats across 1 unspent output(s)
+  utxo 282cc44637d3f2e8799e417596daf12eba6e67272c01c3573acb16a91e3d9947:1  100000 sats
+[exit 0]
+$ pqwallet backup segwit-demo -o /tmp/pqwallet-demo-02naqjp6/segwit-before-spend.pqwb
+wrote /tmp/pqwallet-demo-02naqjp6/segwit-before-spend.pqwb
+The secrets inside are encrypted. The file still needs the passphrase, and it is still a secret.
+A backup from before a spend can sign again on a machine without this wallet's spent registry.
+After you spend, delete pre-spend backups.
+[exit 0]
+$ pqwallet regtest address
+bcrt1qhqxuuyu0gmnxe9umylmpqjlz54ltwr9lsk6ktc
+[exit 0]
+$ pqwallet spend segwit-demo --to bcrt1qhqxuuyu0gmnxe9umylmpqjlz54ltwr9lsk6ktc --fee-rate 2
+  a report at sequence 1, locktime 500018402 that does not pass in Python: skipped
+  32,768 tries in 0 s, sequence numbers to 1
+  found by search_shani_cpu: 65,536 tries in 0 s
+model: accepted; consensus library: accepted; relay rules: all hold; vsize 1,061
+/tmp/pqwallet-demo-02naqjp6/locks/segwit-demo/lock.spend.hex: spend 078e2023854f4d772cb1863a8f20b5e53522eb5fdea6d8dcdd0874f56a299651. Broadcast it from your own node.
+spend built
+txid: 078e2023854f4d772cb1863a8f20b5e53522eb5fdea6d8dcdd0874f56a299651
+fee_sats: 2154
+to: bcrt1qhqxuuyu0gmnxe9umylmpqjlz54ltwr9lsk6ktc
+file: /tmp/pqwallet-demo-02naqjp6/locks/segwit-demo/spend.hex
+signing with search_shani_cpu (CPU with SHA extensions). Level 64 expects 2^15.79 trials (about under a second on 4 x86 cores with SHA extensions; one search can run longer).
+
+This lock is now spent. Delete any backup taken before this spend.
+Signing again from an old backup publishes more openings and breaks the one-time lock.
+[exit 0]
+$ pqwallet broadcast segwit-demo
+relay check: accepted
+broadcast via local regtest node: 078e2023854f4d772cb1863a8f20b5e53522eb5fdea6d8dcdd0874f56a299651
+The spend is in the regtest mempool. `pqwallet regtest mine 1` confirms it.
+txid: 078e2023854f4d772cb1863a8f20b5e53522eb5fdea6d8dcdd0874f56a299651
+[exit 0]
+$ pqwallet regtest mine 1
+mined 1 block(s)
+tip: 2846cfa7e78f0e5be3cf23998454e425385ccf6bc97e72a8abd7ba30e64d006a
+[exit 0]
+$ pqwallet status segwit-demo
+name: segwit-demo
+kind: segwit
+level: 64
+network: regtest
+status: spent
+address: bcrt1qp0d39hu3ha94x78adpmzke4uqnvp0kpvmpnguqvf4zk52u7m474qv9d24g
+confirm the address with `pqwallet address` (it checks the encrypted lock)
+funding: 282cc44637d3f2e8799e417596daf12eba6e67272c01c3573acb16a91e3d9947:1  100000 sats
+balance: 0 sats across 0 unspent output(s)
+spend confirmations: 1
+spend: 078e2023854f4d772cb1863a8f20b5e53522eb5fdea6d8dcdd0874f56a299651  to bcrt1qhqxuuyu0gmnxe9umylmpqjlz54ltwr9lsk6ktc  fee 2154 sats
+[exit 0]
+$ pqwallet spend segwit-demo --to bcrt1qhqxuuyu0gmnxe9umylmpqjlz54ltwr9lsk6ktc
+error: this lock is already spent (078e2023854f4d772cb1863a8f20b5e53522eb5fdea6d8dcdd0874f56a299651). A second spend would publish more openings and break the one-time security of the lock. Refusing.
+[exit 1]
+$ pqwallet restore /tmp/pqwallet-demo-02naqjp6/segwit-before-spend.pqwb --name segwit-restored
+restored segwit-restored (segwit, level 64, spent)
+this lock was already spent on this machine (078e2023854f4d772cb1863a8f20b5e53522eb5fdea6d8dcdd0874f56a299651). The backup is restored, and spend will refuse to sign again.
+[exit 0]
+$ pqwallet spend segwit-restored --to bcrt1qhqxuuyu0gmnxe9umylmpqjlz54ltwr9lsk6ktc
+error: this lock is already spent (078e2023854f4d772cb1863a8f20b5e53522eb5fdea6d8dcdd0874f56a299651). A second spend would publish more openings and break the one-time security of the lock. Refusing.
+[exit 1]
+$ pqwallet create legacy-demo --kind legacy --level 92
+created legacy-demo
+kind: legacy (bare script, nonstandard, direct to a miner)
+level: 92
+network: regtest
+script: /tmp/pqwallet-demo-02naqjp6/locks/legacy-demo/script.hex
+There is no address. The funding output is this bare script.
+On regtest, `pqwallet fund` builds that transaction from the local wallet.
+vault: /tmp/pqwallet-demo-02naqjp6/locks/legacy-demo/vault.pqw
+Back this up before you fund: pqwallet backup legacy-demo -o legacy-demo.pqwb
+note: experimental unaudited software — lock only amounts you can afford to lose
+[exit 0]
+$ pqwallet fund legacy-demo --amount 100000
+funded legacy-demo
+txid: 2aa95468eb76291c5dcd35b3ec599490c245ccb12496f99f4e7d97adfc3477fc
+vout: 0
+amount_sats: 100000
+unsigned: 100,000 sats to the lock, change 4,999,870,039, fee 29,961; about 10,190 bytes once signed. Sign with signrawtransactionwithwallet, or give --key.
+[exit 0]
+$ pqwallet regtest address
+bcrt1qefknapxmjzzhdzssjvg74ygwdpkdzzfurj926r
+[exit 0]
+$ pqwallet spend legacy-demo --to bcrt1qefknapxmjzzhdzssjvg74ygwdpkdzzfurj926r --fee-rate 2
+funding 2aa95468eb76291c5dcd35b3ec599490c245ccb12496f99f4e7d97adfc3477fc:0, 100,000 sats; paying 96,400, fee 3,600
+  found by search_shani_cpu in 0.1 s (0.0 s nonce, 0.0, 0.0, 0.0 s subsets, in the solver): 199,059 nonce tries, 3,459, 272,752, 30,910 subset tries, each up to its hit; 1 nonce(s) that passed component 0; scalars [29, 27, 23, 20]
+model: accepted, peak stack 617; consensus library: accepted; 1,754 bytes, 2.05 sat/vB
+/tmp/pqwallet-demo-02naqjp6/locks/legacy-demo/lock.spend.hex: spend c6ddabc1ba289a537bfde95e100033d939ca99e6f5161b0605b0bd0ae51e5e1c. Nonstandard: give it to a miner directly.
+spend built
+txid: c6ddabc1ba289a537bfde95e100033d939ca99e6f5161b0605b0bd0ae51e5e1c
+fee_sats: 3600
+to: bcrt1qefknapxmjzzhdzssjvg74ygwdpkdzzfurj926r
+file: /tmp/pqwallet-demo-02naqjp6/locks/legacy-demo/spend.hex
+signing with search_shani_cpu (CPU with SHA extensions). Level 92 expects 2^19.80 trials (about under a second on 4 x86 cores with SHA extensions; one search can run longer).
+
+This lock is now spent. Delete any backup taken before this spend.
+Signing again from an old backup publishes more openings and breaks the one-time lock.
+[exit 0]
+$ pqwallet broadcast legacy-demo
+Legacy PQSB transactions are nonstandard. Ordinary nodes do not relay
+them, and sendrawtransaction on a normal node will reject them.
+
+Submit the raw transaction directly to a miner that accepts nonstandard
+transactions. One public path is MARA Slipstream: https://slipstream.mara.com/
+Send the funding transaction first. After it is mined, send the spend.
+Both are nonstandard, so both go to the miner. The miner still has to
+choose to include them; nothing here can force that.
+
+On regtest, `pqwallet broadcast NAME --mine` asks the local node to
+include the raw transaction in a block with generateblock. That is a
+test-only path. It is not how mainnet, testnet, or signet work.
+
+raw transaction (c6ddabc1ba289a537bfde95e100033d939ca99e6f5161b0605b0bd0ae51e5e1c):
+0100000001fc7734fcad977d4e9ff99624b1cc45c2909459ecb335cd5d1c2976…6cd1093c0065cd1d  [1754 bytes, abbreviated in this transcript]
+
+regtest mempool: refused, scriptsig-size
+Re-run with --mine to include this nonstandard transaction in a regtest block.
+txid: c6ddabc1ba289a537bfde95e100033d939ca99e6f5161b0605b0bd0ae51e5e1c
+[exit 0]
+$ pqwallet broadcast legacy-demo --mine
+Legacy PQSB transactions are nonstandard. Ordinary nodes do not relay
+them, and sendrawtransaction on a normal node will reject them.
+
+Submit the raw transaction directly to a miner that accepts nonstandard
+transactions. One public path is MARA Slipstream: https://slipstream.mara.com/
+Send the funding transaction first. After it is mined, send the spend.
+Both are nonstandard, so both go to the miner. The miner still has to
+choose to include them; nothing here can force that.
+
+On regtest, `pqwallet broadcast NAME --mine` asks the local node to
+include the raw transaction in a block with generateblock. That is a
+test-only path. It is not how mainnet, testnet, or signet work.
+
+raw transaction (c6ddabc1ba289a537bfde95e100033d939ca99e6f5161b0605b0bd0ae51e5e1c):
+0100000001fc7734fcad977d4e9ff99624b1cc45c2909459ecb335cd5d1c2976…6cd1093c0065cd1d  [1754 bytes, abbreviated in this transcript]
+
+regtest mempool: refused, scriptsig-size
+included in regtest block 591ddde523b2ce6dc198921228c828e7a6a2eb520ccec336ff11c9a9c8401278, confirmations 1
+txid: c6ddabc1ba289a537bfde95e100033d939ca99e6f5161b0605b0bd0ae51e5e1c
+[exit 0]
+$ pqwallet status legacy-demo
+name: legacy-demo
+kind: legacy
+level: 92
+network: regtest
+status: spent
+script: /tmp/pqwallet-demo-02naqjp6/locks/legacy-demo/script.hex
+funding: 2aa95468eb76291c5dcd35b3ec599490c245ccb12496f99f4e7d97adfc3477fc:0  100000 sats
+balance: 0 sats across 0 unspent output(s)
+spend confirmations: 1
+spend: c6ddabc1ba289a537bfde95e100033d939ca99e6f5161b0605b0bd0ae51e5e1c  to bcrt1qefknapxmjzzhdzssjvg74ygwdpkdzzfurj926r  fee 3600 sats
+[exit 0]
+$ pqwallet spend legacy-demo --to bcrt1qefknapxmjzzhdzssjvg74ygwdpkdzzfurj926r
+error: this lock is already spent (c6ddabc1ba289a537bfde95e100033d939ca99e6f5161b0605b0bd0ae51e5e1c). A second spend would publish more openings and break the one-time security of the lock. Refusing.
+[exit 1]
+$ curl -s http://127.0.0.1:8765/  &&  curl -s http://127.0.0.1:8765/locks/segwit-demo
+local page listed segwit-demo and legacy-demo; segwit-demo showed status spent
+
+regtest demo passed: segwit relayed and confirmed; legacy explained and mined; second spends refused.
