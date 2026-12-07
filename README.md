@@ -70,17 +70,18 @@ The paper reports a mainnet spend at 124 bits in block 978,560, mined by a pool 
 You need Python 3.11 or later (3.12 if you want to match PQSB), `git`, a C++ compiler, and Bitcoin Core for regtest. The wallet itself depends only on `cryptography`.
 
 ```sh
-# PQSB is separate. This repo does not contain it.
-git clone https://github.com/EspressoSystems/PQSB.git
-cd PQSB/pqai-btc-everything/implementation-app
+git clone https://github.com/1swaraj/pqwallet.git
+cd pqwallet
+python3 -m pip install -e .
+
+# PQSB stays a separate checkout. This repository does not contain it.
+git clone https://github.com/EspressoSystems/PQSB.git "$HOME/src/PQSB"
+cd "$HOME/src/PQSB/pqai-btc-everything/implementation-app"
 solver/build.sh                          # CPU solver; CUDA if nvcc is present; Metal on Apple silicon
 (cd verifier && cargo build --release)   # Bitcoin Core consensus check; required for mainnet
 export PQSB_HOME=$PWD
-
-# This wallet, from its own checkout.
-cd /path/to/pqwallet
-python3 -m pip install -e .
-export BITCOIN_BIN=/path/to/bitcoin/bin          # directory that contains bitcoind
+cd -                                     # back to the pqwallet checkout
+export BITCOIN_BIN=/path/to/bitcoin/bin  # directory that contains bitcoind
 ```
 
 The solver PQSB will use, in order: `search` (NVIDIA), `search_metal` (Apple GPU), `search_armsha_cpu` or `search_shani_cpu` (CPU with SHA-256 instructions), then `search_cpu`. If none of those exist, or the only binary is the portable CPU build on a CPU that already has SHA extensions, this wallet asks PQSB to search in Python. `pqwallet doctor` names the one that will run.
@@ -154,10 +155,10 @@ Each lock lives in `~/.pqwallet/locks/<name>/` (override with `--home` or `PQWAL
 
 Practical Quantum Safe Bitcoin is by Espresso Systems (December 2026): the paper *Practical Quantum Safe Bitcoin*, the implementation under `pqai-btc-everything/implementation-app`, the benchmarks, and the Lean formalization. This wallet was written against commit `d021ad902931f606430276268941856df11f1415` of <https://github.com/EspressoSystems/PQSB>. The signature scheme, the scripts, the solvers, and the security arguments are theirs.
 
-## What is left
+## Limits
 
-* No audit, and no mainnet automation beyond the warning and the verifier gate.
-* Public testnet and signet broadcast goes through mempool.space. That path is implemented and was not run against the live network here; the tested path is regtest.
-* There is no GPU on the machine that produced `artifacts/regtest-demo.txt`. The wallet will use `search` or `search_metal` when PQSB's build script has produced one.
-* A pre-spend backup moved to a new machine can still sign. The spent registry is local.
-* The read-only page lists locks. Spending stays on the command line.
+* Nothing here is audited. Mainnet is refused unless you pass `--i-accept-unaudited-mainnet`, and it still requires PQSB's consensus verifier.
+* The regtest flow in `artifacts/regtest-demo.txt` is what was run end to end. Testnet, signet, and mainnet relay through mempool.space is implemented and was not exercised on the live network.
+* The recorded regtest spends used the CPU solver with SHA extensions. `pqwallet doctor` will name an NVIDIA or Apple GPU solver when PQSB's build has produced one.
+* A pre-spend backup copied to another machine can still sign. The spent registry stays on this machine. Delete pre-spend backups after you spend.
+* `pqwallet ui` only lists locks. Spending stays on the command line, so the passphrase is never typed into a browser.
