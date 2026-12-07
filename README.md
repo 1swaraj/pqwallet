@@ -1,5 +1,21 @@
 # pqwallet
 
+> [!WARNING]
+> **WIP: unaudited, experimental, not safe for real funds.** This wallet is a work in progress. Neither it nor the PQSB tools it calls have been audited. A bug in a script, in key generation, or in handling a lock can lose coins permanently. Use regtest, or test amounts you can afford to lose.
+
+A passphrase-protected post-quantum Bitcoin wallet built on Espresso Systems' PQSB.
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Status: WIP](https://img.shields.io/badge/status-WIP-yellow.svg)](#security)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB.svg)](pyproject.toml)
+[![Network: regtest default](https://img.shields.io/badge/network-regtest%20default-lightgrey.svg)](#quick-start)
+
+<p align="center">
+  <img src="docs/social-preview.png" alt="pqwallet — post-quantum Bitcoin wallet on PQSB" width="840">
+</p>
+
+## What it is
+
 A passphrase-protected wallet for **Practical Quantum Safe Bitcoin** (PQSB), the hash-based one-time lock from [Espresso Systems](https://github.com/EspressoSystems/PQSB).
 
 PQSB spends bitcoin with hash-based one-time signatures plus a signing search, and it does not change the Bitcoin protocol. A SegWit v0 / P2WSH lock relays like any other standard spend. A Legacy lock is a bare script: both of its transactions are nonstandard and have to be given to a miner directly. This wallet does not reimplement that cryptography. It encrypts the secrets, refuses a second spend, and runs the PQSB tools from a checkout you clone yourself.
